@@ -2381,14 +2381,15 @@ async function offSearch(q) {
   const box = $("#offList"); if (!box) return;
   box.innerHTML = `<div class="empty">Searching packaged & brand foods…</div>`;
   try {
-    const url = "https://world.openfoodfacts.org/cgi/search.pl?search_simple=1&action=process&json=1&page_size=24&fields=product_name,brands,nutriments,serving_size&search_terms=" + encodeURIComponent(q);
+    const url = "https://search.openfoodfacts.org/search?page_size=30&fields=product_name,brands,nutriments,serving_size&q=" + encodeURIComponent(q);
     const r = await fetch(url); const j = await r.json();
-    const list = (j.products || []).map(p => {
-      const n = p.nutriments || {}, nm = (p.product_name || "").trim(); if (!nm) return null;
+    const list = (j.hits || []).map(p => {
+      const n = p.nutriments || {}, nm = String(p.product_name || "").trim(); if (!nm) return null;
+      const br = (Array.isArray(p.brands) ? p.brands[0] : String(p.brands || "").split(",")[0]) || ""; p.brands = String(br).replace(/^[a-z]{2}:/, "").trim();
       const per = n["energy-kcal_serving"] != null ? "serving" : n["energy-kcal_100g"] != null ? "100g" : null; if (!per) return null;
       const g = k => +(n[k + "_" + per] || 0);
-      const name = (p.brands ? p.brands.split(",")[0].trim() + " " : "") + nm;
-      const F = { name: name.slice(0, 60), e: "🛒", sv: per === "serving" ? (p.serving_size || "1 serving").slice(0, 30) : "100 g", cal: Math.round(g("energy-kcal")), p: r1(g("proteins")), c: r1(g("carbohydrates")), f: r1(g("fat")), online: 1 };
+      const name = (p.brands && !nm.toLowerCase().includes(p.brands.toLowerCase()) ? p.brands + " " : "") + nm;
+      const F = { name: name.slice(0, 60), e: "🛒", sv: per === "serving" ? String(p.serving_size || "1 serving").slice(0, 30) : "100 g", cal: Math.round(g("energy-kcal")), p: r1(g("proteins")), c: r1(g("carbohydrates")), f: r1(g("fat")), online: 1 };
       return F.cal >= 0 && F.cal < 3000 ? F : null;
     }).filter(Boolean);
     const seen = new Set(), uniq = list.filter(F => !seen.has(F.name.toLowerCase()) && seen.add(F.name.toLowerCase())).slice(0, 15);
@@ -2430,7 +2431,7 @@ Object.assign(A, {
 });
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "estIn") { e.preventDefault(); e.target.blur(); A.estGo(); } });
 
-const BUILD = "1796768432";
+const BUILD = "1796768604";
 /* ================= v5.1: keep the bottom bar at the real bottom ================= */
 (() => {
   const root = document.documentElement;
